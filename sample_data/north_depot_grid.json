@@ -1,6 +1,7 @@
 {
   "at": 900,
   "train_until": 800,
+  "champion_train_until": 700,
   "reserve_minutes": 7,
   "reserve_kwh": 24,
   "plugs": [

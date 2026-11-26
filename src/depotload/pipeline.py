@@ -16,7 +16,8 @@ from .depot_allocation.service import plan_shift
 
 from .terminal_arrivals.service import post_arrivals, register_evidence
 from .traction_history.service import prepare_history, history_evidence
-from .range_regression.service import recalibrate, estimate_vehicle, calibration_summary
+from .range_regression.service import (recalibrate, estimate_vehicle, calibration_summary,
+                                       replay_candidate_review)
 from .plug_windows.service import load_infrastructure, pickup_slots
 from .depot_allocation.contracts import ChargeRequest
 from .depot_allocation.service import allocate, compile_feeders, slot_evidence
@@ -46,6 +47,9 @@ def run(capacity: int | None = None) -> dict:
     residuals = [asdict(row) for row in summarize_calibration(model, history.held_out)]
     stress = climate_stress(model, 59, 117, 8, 84, [-8, -4, 0, 4, 8])
     quality = calibration_summary(model, history)
+    # 回放评审：旧版冻结于较早截止时点，新版拟合近期关账样本；未关账样本两版均不进训练。
+    version_review = replay_candidate_review(
+        logs, grid["at"], grid["train_until"], grid["champion_train_until"])
     plugs, feeds = load_infrastructure(grid)
     feeder_cells = supply_capacity_report(plugs, feeds, grid["at"], max(feed.span.stop for feed in feeds))
     feeder_stats = usable_coverage(feeder_cells)
@@ -124,8 +128,8 @@ def run(capacity: int | None = None) -> dict:
              "records": register_evidence(logged)+[item.as_evidence() for item in chained]},
             {"title":"能耗校正","summary":f"训练 {len(history.earlier)} 段，留出 {len(history.held_out)} 段",
              "records": history_evidence(history)+comparison+cold_snap},
-            {"title":"电量回归","summary":f"留出平均绝对偏差 {quality.mean_abs_kwh} kWh",
-             "records": estimates+residuals+stress+list(battery_report.values())},
+            {"title":"电量回归","summary":f"留出平均绝对偏差 {quality.mean_abs_kwh} kWh；版本评审：{version_review.selected}",
+             "records": version_review.evidence()+estimates+residuals+stress+list(battery_report.values())},
             {"title":"插枪窗口","summary":f"{len(plugs)} 个枪位，含报停及无障碍约束","records":line_choices+feeder_stats+outages},
             {"title":"峰段分派","summary":f"配额 {cap} 辆，排定 {len(plan.cells)} 个枪位时间格",
              "records":slot_evidence(plan)+peak_comparison+load_by_grid+stress_load},

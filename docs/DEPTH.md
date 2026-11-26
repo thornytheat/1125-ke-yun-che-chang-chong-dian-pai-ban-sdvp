@@ -8,7 +8,7 @@ AI/ML / 传统ML · 公交回场电量回归、峰段容量与充电分派
 |---|---|---|---|---|
 | M1 | 车次归集 | 按车场与车次消除重复快照，隔离同修订冲突 | `src/depotload/terminal_arrivals/normalization.py` `src/depotload/terminal_arrivals/contracts.py` `src/depotload/terminal_arrivals/service.py` | `tests/test_terminal_arrivals.py` |
 | M2 | 能耗校正 | 按完结与入账时点隔离训练和留出班次，再生净电量与冷凝辅助负载 | `src/depotload/traction_history/chronology.py` `src/depotload/traction_history/contracts.py` `src/depotload/traction_history/service.py` | `tests/test_traction_history.py` |
-| M3 | 电量回归 | 按时间窗拟合岭回归并冻结缩放，留出残差上界配合工况拒放 | `src/depotload/range_regression/fitting.py` `src/depotload/range_regression/contracts.py` `src/depotload/range_regression/service.py` | `tests/test_range_regression.py` |
+| M3 | 电量回归 | 按时间窗拟合岭回归并冻结缩放，留出残差上界配合工况拒放；新旧版本同车次回放评审决定换版 | `src/depotload/range_regression/fitting.py` `src/depotload/range_regression/contracts.py` `src/depotload/range_regression/service.py` `src/depotload/range_regression/review.py` | `tests/test_range_regression.py` `tests/test_model_review.py` |
 | M4 | 插枪窗口 | 半开维护窗与无障碍车位过滤，按馈线实际功率生成 15 分钟槽 | `src/depotload/plug_windows/occupancy.py` `src/depotload/plug_windows/contracts.py` `src/depotload/plug_windows/service.py` | `tests/test_plug_windows.py` |
 | M5 | 峰段分派 | 车次优先级、双枪互斥和馈线共享功率，无法补足整班电量时回退试排 | `src/depotload/depot_allocation/priority.py` `src/depotload/depot_allocation/contracts.py` `src/depotload/depot_allocation/service.py` | `tests/test_depot_allocation.py` |
 | M6 | 交班验算 | 独立功率与交班电量守恒验算，变更依赖后证据签名失效 | `src/depotload/dispatch_recheck/reconciliation.py` `src/depotload/dispatch_recheck/contracts.py` `src/depotload/dispatch_recheck/service.py` | `tests/test_dispatch_recheck.py` |
@@ -28,3 +28,4 @@ AI/ML / 传统ML · 公交回场电量回归、峰段容量与充电分派
 | TRAP-44 | 留出校准无法确认分布外线路 | 直接套用历史上界 | 保序残差秩与训练距离拒放 | `src/depotload/range_regression/fitting.py` | `tests/test_range_regression.py::test_outside_manually_held` |
 | TRAP-53 | 不同长度路线到达同一批 | 使用批内均值归一化 | 冻结训练尺度逐条推断 | `src/depotload/range_regression/fitting.py` | `tests/test_range_regression.py::test_batch_invariance` |
 | TRAP-54 | 上游负荷参数修改 | 沿用上次排班验算 | 对配置与证据内容签名 | `src/depotload/dispatch_recheck/reconciliation.py` | `tests/test_dispatch_recheck.py::test_checks_source_config_changes` |
+| TRAP-55 | 候选模型整体更准却压低长途估计 | 只看整体 MAE 即换版 | 双时钟切窗隔离未关账样本，共同车次上逐里程档卡少估量，缺共同样本即留旧版 | `src/depotload/range_regression/review.py` `src/depotload/range_regression/service.py` | `tests/test_model_review.py::test_reject_when_long_route_shortfall_grows_even_if_overall_mae_drops` |
